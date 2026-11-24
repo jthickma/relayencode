@@ -1,0 +1,34 @@
+{
+  "name": "relay-encode",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "check": "tsc --noEmit",
+    "start": "node dist/server/server/main.js",
+    "reset-password": "node dist/server/server/reset-password.js",
+    "test": "node --test test/*.test.mjs",
+    "dev:web": "vite"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11",
+    "@fastify/helmet": "^13",
+    "@fastify/rate-limit": "^10",
+    "@fastify/static": "^9",
+    "fastify": "^5",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "lucide-react": "^0.577.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "~5.9",
+    "vite": "^7"
+  }
+}
