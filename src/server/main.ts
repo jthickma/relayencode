@@ -1,10 +1,12 @@
+import { createReadStream } from 'node:fs'
+import { readFile, readdir } from 'node:fs/promises'
+import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Readable } from 'node:stream'
 import Fastify, { type FastifyReply } from 'fastify'
 import cookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
-import staticFiles from '@fastify/static'
 import { z, ZodError } from 'zod'
 import { formats, settingsSchema } from '../shared/media.js'
 import { authenticate, endSession, requireUser, session, startSession } from './auth.js'
@@ -208,8 +210,18 @@ server.route({
   },
 })
 
-await server.register(staticFiles, { root: fileURLToPath(new URL('../../web/', import.meta.url)), index: false })
-server.get('/', async (_request, reply) => reply.sendFile('index.html', { maxAge: 0 }))
+const webRoot = fileURLToPath(new URL('../../web/', import.meta.url))
+const index = await readFile(join(webRoot, 'index.html'))
+const assetRoot = join(webRoot, 'assets')
+const assetTypes: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css' }
+for (const asset of await readdir(assetRoot, { withFileTypes: true })) {
+  const type = assetTypes[extname(asset.name)]
+  if (!asset.isFile() || !type) continue
+  server.get('/assets/' + asset.name, async (_request, reply) => reply
+    .header('Cache-Control', 'public, max-age=31536000, immutable')
+    .type(type).send(createReadStream(join(assetRoot, asset.name))))
+}
+server.get('/', async (_request, reply) => reply.header('Cache-Control', 'no-cache').type('text/html').send(index))
 
 await server.listen({ host: config.host, port: config.port })
 let stopping = false
